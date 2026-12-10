@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Box Studio: electronics enclosure generator</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="logo">▣</span> Project Box Studio <span class="tag">prototype</span></div>
+    <div class="views" role="tablist">
+      <button data-view="closed" class="on">Closed</button>
+      <button data-view="open">Lid off</button>
+      <button data-view="plates">Print plate</button>
+    </div>
+    <div class="status" id="status">Loading…</div>
+  </header>
+
+  <main>
+    <aside class="left">
+      <section>
+        <h2>1. Board</h2>
+        <select id="board"></select>
+        <div id="customBoard" hidden>
+          <div class="row2">
+            <label>Length (mm)<input id="cL" type="number" min="10" max="250" step="0.1" /></label>
+            <label>Width (mm)<input id="cW" type="number" min="10" max="250" step="0.1" /></label>
+          </div>
+          <div class="row2">
+            <label>Tallest part (mm)<input id="cTall" type="number" min="0" max="100" step="0.5" /></label>
+            <label>Hole Ø (0 = none)<input id="cHoleD" type="number" min="0" max="5" step="0.1" /></label>
+          </div>
+          <label>Hole inset from edges (mm)<input id="cInset" type="number" min="1" max="20" step="0.1" /></label>
+        </div>
+        <p class="hint" id="boardInfo"></p>
+      </section>
+      <section>
+        <h2>2. Box</h2>
+        <div class="row2">
+          <label>Wall (mm)<input id="wall" type="number" min="1.2" max="5" step="0.1" /></label>
+          <label>Floor (mm)<input id="floor" type="number" min="1.2" max="5" step="0.1" /></label>
+        </div>
+        <div class="row2">
+          <label>Gap around board<input id="gap" type="number" min="0.5" max="30" step="0.5" /></label>
+          <label>Standoff height<input id="standoff" type="number" min="2" max="30" step="0.5" /></label>
+        </div>
+        <div class="row2">
+          <label>Space above parts<input id="clearance" type="number" min="0" max="80" step="0.5" /></label>
+          <label>Corner radius<input id="radius" type="number" min="0" max="15" step="0.5" /></label>
+        </div>
+        <p class="hint" id="boxInfo"></p>
+      </section>
+      <section>
+        <h2>3. Lid</h2>
+        <div class="seg" id="lid">
+          <button data-v="snap">Snap-fit</button><button data-v="screw">Screw-down</button>
+        </div>
+        <div id="screwOpts">
+          <label>Screw posts
+            <select id="screw">
+              <option value="insert">M3 heat-set inserts (Ø4 hole)</option>
+              <option value="tap">M3 self-tapping screws (Ø2.6 hole)</option>
+            </select>
+          </label>
+        </div>
+        <label>Vents
+          <select id="vents">
+            <option value="none">None</option>
+            <option value="hex">Hex pattern</option>
+            <option value="slots">Slots</option>
+          </select>
+        </label>
+        <label>Name on the lid (printed in slot 2)<input id="title" type="text" maxlength="28" placeholder="e.g. WEATHER STATION" /></label>
+      </section>
+      <section>
+        <h2>4. Mounting</h2>
+        <select id="mount">
+          <option value="none">None, sits on a shelf</option>
+          <option value="ears">Screw tabs on the sides</option>
+          <option value="keyholes">Wall keyholes in the floor</option>
+          <option value="gridfinity">Gridfinity base (fits Drawer Studio)</option>
+        </select>
+      </section>
+      <section>
+        <h2>5. Printer and colours</h2>
+        <select id="printer"></select>
+        <div class="row2" style="margin-top:10px">
+          <label>Slot 1 – box<input id="c1" type="color" /></label>
+          <label>Slot 2 – text<input id="c2" type="color" /></label>
+        </div>
+      </section>
+      <section>
+        <h2>6. Export</h2>
+        <button id="export" class="primary">Download 3MF – box and lid</button>
+        <p class="hint" id="exportInfo">Opens in Bambu Studio with the box and lid on the plate, the lid upside down, and all text on filament slot 2 (AMS).</p>
+      </section>
+    </aside>
+
+    <section class="center">
+      <div id="viewer"></div>
+      <div class="placing" id="placing" hidden>Click a wall or the lid to place the <b id="placingName"></b>. <button id="cancelPlace" class="ghost">Cancel</button></div>
+      <div class="legend"><span class="sw pcb"></span>board <span class="sw port"></span>connectors (preview only)</div>
+    </section>
+
+    <aside class="right">
+      <section>
+        <h2>Board connectors</h2>
+        <p class="hint">Ticked connectors get an opening in the wall. Edit the text to change its label.</p>
+        <div id="portList" class="list"></div>
+        <label class="check"><input id="labels" type="checkbox" /> Print labels next to openings</label>
+      </section>
+      <section>
+        <h2>Add a part</h2>
+        <select id="cutType"></select>
+        <div class="row2" id="cutCustom" hidden>
+          <label>Width / Ø (mm)<input id="cutW" type="number" min="1" max="80" step="0.1" /></label>
+          <label>Height (mm)<input id="cutH" type="number" min="1" max="80" step="0.1" /></label>
+        </div>
+        <button id="place" class="primary">Place on the box…</button>
+      </section>
+      <section>
+        <h2>Your openings</h2>
+        <div id="cutList" class="list"><p class="hint">None yet. Add LEDs, buttons, switches, cable glands or a display window above.</p></div>
+      </section>
+      <section id="warnings" hidden>
+        <h2>Check these</h2>
+        <ul id="warnList" class="warn"></ul>
+      </section>
+    </aside>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
